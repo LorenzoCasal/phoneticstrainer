@@ -238,8 +238,7 @@
             isListening: false,
             isGenerating: false,
             currentWordIndex: 0,
-            lastResultIndex: 0,
-            lastProcessedWordCount: 0,
+            processedFinalWordsByResult: new Map(), // resultIndex -> cantidad de palabras finales ya evaluadas
             recognition: null,
             usedTopics: [],
             usedParagraphs: [],
@@ -522,8 +521,7 @@ Return ONLY valid JSON following the schema.`;
                 status: "pending"
             }));
             state.currentWordIndex = 0;
-            state.lastResultIndex = 0;
-            state.lastProcessedWordCount = 0;
+            state.processedFinalWordsByResult.clear();
             state.sessionScores = [];
             saveToHistory(data.topic, data.paragraph);
 
@@ -546,42 +544,44 @@ Return ONLY valid JSON following the schema.`;
             rec.lang = "en-GB";
             rec.continuous = true;
             rec.interimResults = true;
-            rec.maxAlternatives = 3;
+            rec.maxAlternatives = 1;
+
+            rec.onstart = () => {
+                // Reiniciar el registro de segmentos de voz al iniciar/reiniciar la sesión
+                // sin borrar las palabras ya coloreadas en el párrafo actual.
+                state.processedFinalWordsByResult.clear();
+            };
 
             rec.onresult = (event) => {
-                // Separate finalized results from the current live interim utterance
-                let interimTranscript = "";
-                let newFinalWords = [];
+                let latestInterimText = "";
 
                 for (let i = event.resultIndex; i < event.results.length; i++) {
-                    const chunk = event.results[i][0].transcript.trim();
-                    if (event.results[i].isFinal) {
-                        if (i >= state.lastResultIndex) {
-                            const cleaned = chunk.split(/\s+/).map(cleanWord).filter(Boolean);
-                            newFinalWords.push(...cleaned);
-                            state.lastResultIndex = i + 1;
-                            // Reset interim counter once this utterance finalizes
-                            state.lastProcessedWordCount = 0;
+                    const result = event.results[i];
+                    const transcript = (result[0]?.transcript || "").trim();
+                    if (!transcript) continue;
+
+                    const tokens = transcript.split(/\s+/).map(cleanWord).filter(Boolean);
+                    if (tokens.length === 0) continue;
+
+                    if (result.isFinal) {
+                        // Procesar estrictamente solo las palabras nuevas de este resultIndex
+                        const alreadyProcessedCount = state.processedFinalWordsByResult.get(i) || 0;
+                        if (tokens.length > alreadyProcessedCount) {
+                            const newFinalWords = tokens.slice(alreadyProcessedCount);
+                            state.processedFinalWordsByResult.set(i, tokens.length);
+                            liveHeardText.textContent = `“${newFinalWords.join(" ")}”`;
+                            evaluateSpokenWords(newFinalWords);
                         }
                     } else {
-                        interimTranscript += chunk + " ";
+                        // Vista previa en vivo: NO avanzar currentWordIndex ni colorear como finalizado
+                        latestInterimText += (latestInterimText ? " " : "") + transcript;
                     }
                 }
 
-                // 1) Process any newly finalized words strictly 1-to-1
-                if (newFinalWords.length > 0) {
-                    liveHeardText.textContent = `“${newFinalWords.join(" ")}”`;
-                    evaluateSpokenWords(newFinalWords, true);
-                }
-
-                // 2) Process only NEW live interim words (delta since lastProcessedWordCount)
-                const interimWords = interimTranscript.trim().split(/\s+/).map(cleanWord).filter(Boolean);
-                if (interimWords.length > 0) {
-                    liveHeardText.textContent = `“${interimTranscript.trim()}”`;
-                    if (interimWords.length > state.lastProcessedWordCount) {
-                        const deltaWords = interimWords.slice(state.lastProcessedWordCount);
-                        state.lastProcessedWordCount = interimWords.length;
-                        evaluateSpokenWords(deltaWords, false);
+                if (latestInterimText) {
+                    liveHeardText.textContent = `“${latestInterimText}”`;
+                    if (state.currentWordIndex < state.words.length) {
+                        updateWordVisual(state.currentWordIndex);
                     }
                 }
             };
@@ -604,21 +604,15 @@ Return ONLY valid JSON following the schema.`;
         }
 
         /**
-         * Evalúa en vivo cada palabra pronunciada de forma estricta (1 a 1) y marca verde / ámbar / rojo
+         * Evalúa en vivo cada palabra final pronunciada de forma estricta (1 a 1) y marca verde / ámbar / rojo
          */
-        function evaluateSpokenWords(spokenWords, isFinal = false) {
+        function evaluateSpokenWords(spokenWords) {
             for (const spoken of spokenWords) {
                 if (state.currentWordIndex >= state.words.length) break;
 
                 const idx = state.currentWordIndex;
                 const target = state.words[idx];
                 const score = similarityScore(spoken, target.clean);
-
-                // In interim mode, only advance if the word is a reasonable match
-                // (prevents noisy half-syllables from prematurely failing words)
-                if (!isFinal && score < 0.45) {
-                    continue;
-                }
 
                 if (score >= 0.80) {
                     target.status = "good"; // Verde
@@ -677,9 +671,8 @@ Return ONLY valid JSON following the schema.`;
                 state.recognition = initSpeechRecognition();
                 if (!state.recognition) return;
             }
-            // Reset only the utterance delta counters without wiping already-colored words
-            state.lastResultIndex = 0;
-            state.lastProcessedWordCount = 0;
+            // Limpiar el mapa de segmentos de esta nueva sesión sin borrar las palabras ya coloreadas
+            state.processedFinalWordsByResult.clear();
             try {
                 state.recognition.start();
                 state.isListening = true;
