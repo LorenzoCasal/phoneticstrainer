@@ -163,12 +163,12 @@
             </button>
         </header>
 
-        <!-- Área principal minimalista: Únicamente el párrafo en inglés británico -->
-        <main class="flex-1 flex flex-col justify-center px-4 py-2 overflow-hidden">
-            <div class="reading-scroll bg-m3-surfaceCard rounded-[28px] p-5 sm:p-6 shadow-sm border border-[#E0E3E7] max-h-full overflow-y-auto flex flex-col justify-center">
+        <!-- Área principal scrollable: Evita recortes arriba o abajo cuando crece el texto o IPA -->
+        <main class="flex-1 min-h-0 overflow-y-auto reading-scroll px-5 pt-2 pb-32 flex flex-col">
+            <div class="my-auto bg-m3-surfaceCard rounded-[28px] p-5 shadow-sm border border-[#E0E3E7] flex flex-col">
                 
                 <!-- Contenedor del párrafo interactivo -->
-                <div id="paragraphContainer" class="text-[21px] sm:text-[22px] leading-[1.65] font-normal text-m3-onSurface tracking-[-0.01em] text-left">
+                <div id="paragraphContainer" class="text-[18px] sm:text-[19px] leading-[1.65] font-normal text-m3-onSurface tracking-[-0.01em] text-left break-words whitespace-normal">
                     <!-- Skeleton inicial -->
                     <div class="space-y-3 py-2" id="loadingSkeleton">
                         <div class="h-5 rounded-full skeleton w-full"></div>
@@ -184,25 +184,25 @@
                     <div class="flex items-center justify-between mb-1.5">
                         <span class="text-[11px] font-semibold uppercase tracking-wider text-m3-primary">IPA Británico (RP / Longman)</span>
                     </div>
-                    <p id="ipaFullText" class="font-ipa text-[15px] leading-[1.7] text-m3-onSurfaceVariant select-text"></p>
+                    <p id="ipaFullText" class="font-ipa text-[14px] leading-[1.7] text-m3-onSurfaceVariant break-words whitespace-normal select-text"></p>
                 </div>
 
                 <!-- Feedback en vivo muy discreto (solo visible cuando se escucha o al finalizar) -->
-                <div id="liveFeedback" class="hidden mt-4 pt-3 border-t border-[#F0F2F5] flex items-center justify-between text-xs">
+                <div id="liveFeedback" class="hidden mt-4 pt-3 border-t border-[#F0F2F5] flex items-center justify-between text-xs gap-2">
                     <span id="liveHeardText" class="text-m3-onSurfaceVariant truncate max-w-[75%]">Escuchando...</span>
-                    <span id="liveScoreText" class="font-semibold text-m3-primary"></span>
+                    <span id="liveScoreText" class="font-semibold text-m3-primary shrink-0"></span>
                 </div>
             </div>
         </main>
 
-        <!-- Barra inferior fija: Botón principal de micrófono (Material Design 3 FAB) -->
-        <footer class="px-6 pt-2 pb-6 shrink-0 flex flex-col items-center gap-2.5 bg-gradient-to-t from-m3-surface via-m3-surface to-transparent">
-            <span id="micHint" class="text-xs font-medium text-m3-onSurfaceVariant">
+        <!-- Barra inferior flotante fija: Botón principal de micrófono (Material Design 3 FAB) -->
+        <footer class="absolute bottom-0 left-0 right-0 px-6 pt-6 pb-6 flex flex-col items-center gap-2.5 bg-gradient-to-t from-m3-surface via-m3-surface/95 to-transparent pointer-events-none">
+            <span id="micHint" class="text-xs font-medium text-m3-onSurfaceVariant pointer-events-auto">
                 Toca para leer en voz alta
             </span>
 
             <button id="micBtn"
-                class="m3-btn w-[72px] h-[72px] rounded-[24px] bg-m3-primary text-white shadow-lg flex items-center justify-center transition-all duration-200"
+                class="m3-btn pointer-events-auto w-[72px] h-[72px] rounded-[24px] bg-m3-primary text-white shadow-lg flex items-center justify-center transition-all duration-200"
                 aria-label="Captar voz en vivo">
                 <span class="material-symbols-rounded text-[34px]" id="micIcon">mic</span>
             </button>
