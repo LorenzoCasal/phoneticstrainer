@@ -1,740 +1,236 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Pronunciación Británica</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Roboto (nativa de Android) e Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Noto+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-    <!-- Material Symbols Rounded para iconografía nativa Android M3 -->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,0,0" />
-
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Roboto', 'Inter', 'sans-serif'],
-                        ipa: ['"Noto Sans"', 'sans-serif'],
-                    },
-                    colors: {
-                        m3: {
-                            surface: '#F7F9FC',
-                            surfaceContainer: '#ECEEF4',
-                            surfaceCard: '#FFFFFF',
-                            primary: '#0B57D0',
-                            primaryContainer: '#D3E3FD',
-                            onPrimaryContainer: '#041E49',
-                            onSurface: '#1F1F1F',
-                            onSurfaceVariant: '#444746',
-                            outline: '#747775',
-                            good: '#146C2E',
-                            goodBg: '#C4EED0',
-                            warn: '#B06000',
-                            warnBg: '#FEEFC3',
-                            bad: '#B3261E',
-                            badBg: '#F9DEDC',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0b57d0" />
+    <title>British Pronunciation</title>
     <style>
-        /* Ajustes para sensación nativa Android y evitar rebote/selección indeseada */
-        html, body {
-            background-color: #E2E6EC;
-            overscroll-behavior-y: none;
-            -webkit-tap-highlight-color: transparent;
-            user-select: none;
-        }
+      :root {
+        --bg: #f6f8fc;
+        --surface: #ffffff;
+        --on-surface: #1f1f1f;
+        --muted: #5f6368;
+        --primary: #0b57d0;
+        --primary-container: #d3e3fd;
+        --good-bg: #d7f5e1;
+        --good-fg: #0f5132;
+        --warn-bg: #fff3cd;
+        --warn-fg: #7a4f01;
+        --bad-bg: #fadbd8;
+        --bad-fg: #842029;
+        --border: #e0e3e7;
+      }
 
-        /* Marco de teléfono en pantallas grandes, pantalla completa en móvil */
-        .android-shell {
-            width: 100%;
-            max-width: 430px;
-            min-height: 100dvh;
-            height: 100dvh;
-            margin: 0 auto;
-            background-color: #F7F9FC;
-            display: flex;
-            flex-direction: column;
-            position: relative;
-            overflow: hidden;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.14);
-        }
+      * {
+        box-sizing: border-box;
+      }
 
-        @media (max-width: 450px) {
-            .android-shell {
-                max-width: 100%;
-                box-shadow: none;
-            }
-        }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        background: var(--bg);
+        color: var(--on-surface);
+        font-family: "Roboto", system-ui, -apple-system, sans-serif;
+      }
 
-        /* Animación de pulso para el FAB de micrófono grabando */
-        @keyframes micPulse {
-            0% { box-shadow: 0 0 0 0 rgba(179, 38, 30, 0.45); }
-            70% { box-shadow: 0 0 0 22px rgba(179, 38, 30, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(179, 38, 30, 0); }
-        }
-        .mic-active {
-            animation: micPulse 1.5s infinite;
-            background-color: #B3261E !important;
-            color: #FFFFFF !important;
-        }
+      .app {
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        max-width: 680px;
+        margin: 0 auto;
+        padding: 16px 16px 112px;
+      }
 
-        /* Transición suave para cada palabra y fonema */
-        .word-chip {
-            display: inline-flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 3px 5px;
-            border-radius: 10px;
-            margin: 2px 1px;
-            transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
-        }
-        .word-chip.current {
-            background-color: #D3E3FD;
-            color: #041E49;
-            transform: scale(1.04);
-            box-shadow: inset 0 -2.5px 0 #0B57D0;
-        }
-        .word-chip.good {
-            background-color: #C4EED0;
-            color: #0F5223;
-        }
-        .word-chip.warn {
-            background-color: #FEEFC3;
-            color: #7D4300;
-        }
-        .word-chip.bad {
-            background-color: #F9DEDC;
-            color: #8C1D18;
-        }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
 
-        /* Desplazamiento limpio dentro de la tarjeta */
-        .reading-scroll::-webkit-scrollbar {
-            width: 4px;
-        }
-        .reading-scroll::-webkit-scrollbar-thumb {
-            background: rgba(116, 119, 117, 0.3);
-            border-radius: 999px;
-        }
+      .topic-badge {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--primary);
+        background: var(--primary-container);
+        padding: 6px 12px;
+        border-radius: 999px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
 
-        /* Skeleton de carga */
-        @keyframes shimmer {
-            0% { background-position: -200% 0; }
-            100% { background-position: 200% 0; }
-        }
-        .skeleton {
-            background: linear-gradient(90deg, #ECEEF4 25%, #DDE2EC 50%, #ECEEF4 75%);
-            background-size: 200% 100%;
-            animation: shimmer 1.4s infinite;
-        }
+      .actions {
+        display: flex;
+        gap: 8px;
+        flex-shrink: 0;
+      }
 
-        /* Ripple effect M3 */
-        .m3-btn:active {
-            transform: scale(0.96);
-        }
+      .btn-tonal {
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--on-surface);
+        border-radius: 999px;
+        padding: 8px 14px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+
+      .btn-tonal[aria-pressed="true"] {
+        background: var(--primary-container);
+        border-color: transparent;
+        color: var(--primary);
+      }
+
+      .stage {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        display: flex;
+        align-items: center;
+      }
+
+      .card {
+        width: 100%;
+        my-auto: 0;
+        margin: auto 0;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        padding: 22px 20px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+      }
+
+      .paragraph {
+        font-size: 19px;
+        line-height: 1.9;
+        word-break: break-word;
+        white-space: normal;
+      }
+
+      .word-chip {
+        display: inline;
+        padding: 2px 4px;
+        border-radius: 6px;
+        transition: background-color 0.15s ease, color 0.15s ease;
+      }
+
+      .word-chip.pending {
+        color: var(--on-surface);
+      }
+
+      .word-chip.current {
+        background: var(--primary-container);
+        box-shadow: inset 0 -2.5px 0 var(--primary);
+      }
+
+      .word-chip.good {
+        background: var(--good-bg);
+        color: var(--good-fg);
+      }
+
+      .word-chip.warn {
+        background: var(--warn-bg);
+        color: var(--warn-fg);
+      }
+
+      .word-chip.bad {
+        background: var(--bad-bg);
+        color: var(--bad-fg);
+      }
+
+      .ipa-box {
+        margin-top: 18px;
+        padding-top: 14px;
+        border-top: 1px dashed var(--border);
+        font-size: 16px;
+        line-height: 1.65;
+        color: var(--muted);
+        word-break: break-word;
+      }
+
+      .status {
+        margin-top: 12px;
+        font-size: 13px;
+        color: var(--muted);
+        min-height: 20px;
+      }
+
+      .dock {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+        background: linear-gradient(to top, var(--bg) 70%, rgba(246, 248, 252, 0));
+        display: flex;
+        justify-content: center;
+        pointer-events: none;
+      }
+
+      .mic-btn {
+        pointer-events: auto;
+        width: 68px;
+        height: 68px;
+        border-radius: 50%;
+        border: none;
+        background: var(--primary);
+        color: #ffffff;
+        font-size: 26px;
+        cursor: pointer;
+        box-shadow: 0 6px 20px rgba(11, 87, 208, 0.35);
+      }
+
+      .mic-btn.listening {
+        background: #b3261e;
+        box-shadow: 0 6px 22px rgba(179, 38, 30, 0.4);
+      }
     </style>
-</head>
-<body class="font-sans text-m3-onSurface">
-
-    <!-- Contenedor principal tipo teléfono Android -->
-    <div class="android-shell">
-
-        <!-- Barra de estado minimalista (solo progreso sutil y botón IPA) -->
-        <header class="flex items-center justify-between px-4 pt-3 pb-2 shrink-0">
-            <div class="flex items-center gap-2">
-                <span class="inline-block w-2 h-2 rounded-full bg-m3-primary" id="statusDot"></span>
-                <span class="text-xs font-medium text-m3-onSurfaceVariant tracking-wide" id="topicBadge">Cargando...</span>
-            </div>
-
-            <!-- Botón claro para alternar transcripción fonética IPA británica -->
-            <button id="toggleIpaBtn"
-                class="m3-btn flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-m3-primaryContainer text-m3-onPrimaryContainer text-xs font-semibold shadow-sm transition-all"
-                aria-pressed="false">
-                <span class="material-symbols-rounded text-[18px]">translate</span>
-                <span id="toggleIpaLabel">Ver fonemas</span>
-            </button>
-        </header>
-
-        <!-- Área principal scrollable: Evita recortes arriba o abajo cuando crece el texto o IPA -->
-        <main class="flex-1 min-h-0 overflow-y-auto reading-scroll px-5 pt-2 pb-32 flex flex-col">
-            <div class="my-auto bg-m3-surfaceCard rounded-[28px] p-5 shadow-sm border border-[#E0E3E7] flex flex-col">
-                
-                <!-- Contenedor del párrafo interactivo -->
-                <div id="paragraphContainer" class="text-[18px] sm:text-[19px] leading-[1.65] font-normal text-m3-onSurface tracking-[-0.01em] text-left break-words whitespace-normal">
-                    <!-- Skeleton inicial -->
-                    <div class="space-y-3 py-2" id="loadingSkeleton">
-                        <div class="h-5 rounded-full skeleton w-full"></div>
-                        <div class="h-5 rounded-full skeleton w-11/12"></div>
-                        <div class="h-5 rounded-full skeleton w-full"></div>
-                        <div class="h-5 rounded-full skeleton w-5/6"></div>
-                        <div class="h-5 rounded-full skeleton w-4/5"></div>
-                    </div>
-                </div>
-
-                <!-- Bloque de transcripción fonética completa (oculto por defecto) -->
-                <div id="ipaBlock" class="hidden mt-5 pt-4 border-t border-[#E0E3E7]">
-                    <div class="flex items-center justify-between mb-1.5">
-                        <span class="text-[11px] font-semibold uppercase tracking-wider text-m3-primary">IPA Británico (RP / Longman)</span>
-                    </div>
-                    <p id="ipaFullText" class="font-ipa text-[14px] leading-[1.7] text-m3-onSurfaceVariant break-words whitespace-normal select-text"></p>
-                </div>
-
-                <!-- Feedback en vivo muy discreto (solo visible cuando se escucha o al finalizar) -->
-                <div id="liveFeedback" class="hidden mt-4 pt-3 border-t border-[#F0F2F5] flex items-center justify-between text-xs gap-2">
-                    <span id="liveHeardText" class="text-m3-onSurfaceVariant truncate max-w-[75%]">Escuchando...</span>
-                    <span id="liveScoreText" class="font-semibold text-m3-primary shrink-0"></span>
-                </div>
-            </div>
-        </main>
-
-        <!-- Barra inferior flotante fija: Botón principal de micrófono (Material Design 3 FAB) -->
-        <footer class="absolute bottom-0 left-0 right-0 px-6 pt-6 pb-6 flex flex-col items-center gap-2.5 bg-gradient-to-t from-m3-surface via-m3-surface/95 to-transparent pointer-events-none">
-            <span id="micHint" class="text-xs font-medium text-m3-onSurfaceVariant pointer-events-auto">
-                Toca para leer en voz alta
-            </span>
-
-            <button id="micBtn"
-                class="m3-btn pointer-events-auto w-[72px] h-[72px] rounded-[24px] bg-m3-primary text-white shadow-lg flex items-center justify-center transition-all duration-200"
-                aria-label="Captar voz en vivo">
-                <span class="material-symbols-rounded text-[34px]" id="micIcon">mic</span>
-            </button>
-        </footer>
-
-        <!-- Snackbar nativo de Android (sin usar alert/confirm) -->
-        <div id="snackbar"
-            class="pointer-events-none opacity-0 translate-y-4 transition-all duration-250 fixed bottom-28 left-1/2 -translate-x-1/2 w-[90%] max-w-[380px] bg-[#303030] text-white text-sm px-4 py-3 rounded-xl shadow-xl z-50 text-center">
+  </head>
+  <body>
+    <main class="app">
+      <header class="topbar">
+        <span id="topic-badge" class="topic-badge">Cargando...</span>
+        <div class="actions">
+          <button id="ipa-btn" class="btn-tonal" type="button" aria-pressed="false">
+            Fonemas
+          </button>
+          <button id="next-btn" class="btn-tonal" type="button">
+            Siguiente
+          </button>
         </div>
+      </header>
+
+      <section class="stage">
+        <article class="card">
+          <div id="paragraph-container" class="paragraph"></div>
+          <div id="ipa-container" class="ipa-box" style="display: none;"></div>
+          <div id="status-text" class="status">Preparando...</div>
+        </article>
+      </section>
+    </main>
+
+    <div class="dock">
+      <button
+        id="mic-btn"
+        class="mic-btn"
+        type="button"
+        aria-label="Activar micrófono"
+        aria-pressed="false"
+      >
+        🎤
+      </button>
     </div>
 
-    <script>
-        /**
-         * Configuración de la API de Gemini
-         * El entorno inyecta la API key automáticamente cuando apiKey está vacía.
-         */
-        const apiKey = "";
-        const GEMINI_MODEL = "gemini-3-flash-preview";
-        const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
-
-        // Claves de persistencia en localStorage para garantizar no repetición
-        const STORAGE_KEY_TOPICS = "uk_phonetics_used_topics_v1";
-        const STORAGE_KEY_PARAGRAPHS = "uk_phonetics_used_paragraphs_v1";
-
-        // Estado global de la aplicación
-        const state = {
-            currentTopic: "",
-            currentParagraph: "",
-            words: [], // Array de { text, clean, ipa, status: 'pending'|'current'|'good'|'warn'|'bad' }
-            fullIpa: "",
-            showIpa: false,
-            isListening: false,
-            isGenerating: false,
-            currentWordIndex: 0,
-            processedFinalWordsByResult: new Map(), // resultIndex -> cantidad de palabras finales ya evaluadas
-            recognition: null,
-            usedTopics: [],
-            usedParagraphs: [],
-            sessionScores: [],
-            silenceTimer: null,
-            autoNextTimer: null
-        };
-
-        // Referencias DOM
-        const paragraphContainer = document.getElementById("paragraphContainer");
-        const ipaBlock = document.getElementById("ipaBlock");
-        const ipaFullText = document.getElementById("ipaFullText");
-        const toggleIpaBtn = document.getElementById("toggleIpaBtn");
-        const toggleIpaLabel = document.getElementById("toggleIpaLabel");
-        const micBtn = document.getElementById("micBtn");
-        const micIcon = document.getElementById("micIcon");
-        const micHint = document.getElementById("micHint");
-        const topicBadge = document.getElementById("topicBadge");
-        const statusDot = document.getElementById("statusDot");
-        const liveFeedback = document.getElementById("liveFeedback");
-        const liveHeardText = document.getElementById("liveHeardText");
-        const liveScoreText = document.getElementById("liveScoreText");
-        const snackbar = document.getElementById("snackbar");
-
-        // Párrafos iniciales de respaldo (en inglés británico) en caso de fallo de red o sin conexión
-        const FALLBACK_ITEMS = [
-            {
-                topic: "Autumn morning in Bath",
-                paragraph: "Every autumn morning, the historic centre of Bath glows with a soft golden colour. Locals walk briskly across the stone bridges while carrying a favourite mug of tea to warm their hands. They rarely realise how peaceful these quiet streets feel before the bustling shops open for the day, offering a marvellous moment of calm amidst the gentle British drizzle.",
-                fullIpa: "/ˈevri ˈɔːtəm ˈmɔːnɪŋ | ðə hɪˈstɒrɪk ˈsentər əv bɑːθ ɡləʊz wɪð ə sɒft ˈɡəʊldən ˈkʌlə || ˈləʊkəlz wɔːk ˈbrɪskli əˈkrɒs ðə stəʊn ˈbrɪdʒɪz waɪl ˈkæriɪŋ ə ˈfeɪvərɪt mʌɡ əv tiː tə wɔːm ðeə hændz || ðeɪ ˈreəli ˈrɪəlaɪz haʊ ˈpiːsfəl ðiːz ˈkwaɪət striːts fiːl bɪˈfɔː ðə ˈbʌslɪŋ ʃɒps ˈəʊpən fə ðə deɪ | ˈɒfərɪŋ ə ˈmɑːvələs ˈməʊmənt əv kɑːm əˈmɪdst ðə ˈdʒentl ˈbrɪtɪʃ ˈdrɪzl/",
-                words: [
-                    ["Every", "ˈevri"], ["autumn", "ˈɔːtəm"], ["morning,", "ˈmɔːnɪŋ"], ["the", "ðə"], ["historic", "hɪˈstɒrɪk"],
-                    ["centre", "ˈsentə"], ["of", "əv"], ["Bath", "bɑːθ"], ["glows", "ɡləʊz"], ["with", "wɪð"],
-                    ["a", "ə"], ["soft", "sɒft"], ["golden", "ˈɡəʊldən"], ["colour.", "ˈkʌlə"], ["Locals", "ˈləʊkəlz"],
-                    ["walk", "wɔːk"], ["briskly", "ˈbrɪskli"], ["across", "əˈkrɒs"], ["the", "ðə"], ["stone", "stəʊn"],
-                    ["bridges", "ˈbrɪdʒɪz"], ["while", "waɪl"], ["carrying", "ˈkæriɪŋ"], ["a", "ə"], ["favourite", "ˈfeɪvərɪt"],
-                    ["mug", "mʌɡ"], ["of", "əv"], ["tea", "tiː"], ["to", "tə"], ["warm", "wɔːm"],
-                    ["their", "ðeə"], ["hands.", "hændz"], ["They", "ðeɪ"], ["rarely", "ˈreəli"], ["realise", "ˈrɪəlaɪz"],
-                    ["how", "haʊ"], ["peaceful", "ˈpiːsfəl"], ["these", "ðiːz"], ["quiet", "ˈkwaɪət"], ["streets", "striːts"],
-                    ["feel", "fiːl"], ["before", "bɪˈfɔː"], ["the", "ðə"], ["bustling", "ˈbʌslɪŋ"], ["shops", "ʃɒps"],
-                    ["open", "ˈəʊpən"], ["for", "fə"], ["the", "ðə"], ["day,", "deɪ"], ["offering", "ˈɒfərɪŋ"],
-                    ["a", "ə"], ["marvellous", "ˈmɑːvələs"], ["moment", "ˈməʊmənt"], ["of", "əv"], ["calm", "kɑːm"],
-                    ["amidst", "əˈmɪdst"], ["the", "ðə"], ["gentle", "ˈdʒentl"], ["British", "ˈbrɪtɪʃ"], ["drizzle.", "ˈdrɪzl"]
-                ]
-            }
-        ];
-
-        /**
-         * Muestra una notificación estilo Snackbar de Android
-         */
-        let snackbarTimer = null;
-        function showSnackbar(message, duration = 2800) {
-            snackbar.textContent = message;
-            snackbar.classList.remove("opacity-0", "translate-y-4");
-            snackbar.classList.add("opacity-100", "translate-y-0");
-            clearTimeout(snackbarTimer);
-            snackbarTimer = setTimeout(() => {
-                snackbar.classList.remove("opacity-100", "translate-y-0");
-                snackbar.classList.add("opacity-0", "translate-y-4");
-            }, duration);
-        }
-
-        /**
-         * Carga historial de localStorage
-         */
-        function loadHistory() {
-            try {
-                state.usedTopics = JSON.parse(localStorage.getItem(STORAGE_KEY_TOPICS) || "[]");
-                state.usedParagraphs = JSON.parse(localStorage.getItem(STORAGE_KEY_PARAGRAPHS) || "[]");
-            } catch (e) {
-                state.usedTopics = [];
-                state.usedParagraphs = [];
-            }
-        }
-
-        /**
-         * Guarda un tópico y párrafo en el historial permanente
-         */
-        function saveToHistory(topic, paragraph) {
-            if (!state.usedTopics.includes(topic)) {
-                state.usedTopics.push(topic);
-            }
-            const snippet = paragraph.slice(0, 80);
-            if (!state.usedParagraphs.includes(snippet)) {
-                state.usedParagraphs.push(snippet);
-            }
-            try {
-                localStorage.setItem(STORAGE_KEY_TOPICS, JSON.stringify(state.usedTopics.slice(-100)));
-                localStorage.setItem(STORAGE_KEY_PARAGRAPHS, JSON.stringify(state.usedParagraphs.slice(-60)));
-            } catch (e) {
-                // Ignorar si localStorage está lleno
-            }
-        }
-
-        /**
-         * Limpia una palabra de signos de puntuación para comparación fonética/textual
-         */
-        function cleanWord(w) {
-            return w.toLowerCase().replace(/[^a-z0-9'-]/g, "");
-        }
-
-        /**
-         * Distancia de Levenshtein para evaluar precisión de pronunciación en vivo
-         */
-        function similarityScore(a, b) {
-            if (!a || !b) return 0;
-            if (a === b) return 1;
-            const matrix = Array.from({ length: b.length + 1 }, (_, i) => [i]);
-            for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
-            for (let i = 1; i <= b.length; i++) {
-                for (let j = 1; j <= a.length; j++) {
-                    matrix[i][j] = b[i - 1] === a[j - 1]
-                        ? matrix[i - 1][j - 1]
-                        : Math.min(matrix[i - 1][j - 1] + 1, matrix[i][j - 1] + 1, matrix[i - 1][j] + 1);
-                }
-            }
-            const dist = matrix[b.length][a.length];
-            return Math.max(0, 1 - dist / Math.max(a.length, b.length));
-        }
-
-        /**
-         * Renderiza el párrafo en pantalla con chips interactivos por palabra
-         */
-        function renderParagraph() {
-            paragraphContainer.innerHTML = "";
-            state.words.forEach((wordObj, idx) => {
-                const span = document.createElement("span");
-                span.className = "word-chip";
-                span.dataset.index = idx;
-
-                if (idx === state.currentWordIndex && state.isListening && wordObj.status === "pending") {
-                    span.classList.add("current");
-                } else if (wordObj.status !== "pending") {
-                    span.classList.add(wordObj.status);
-                }
-
-                // Texto de la palabra
-                const wordEl = document.createElement("span");
-                wordEl.textContent = wordObj.text;
-                span.appendChild(wordEl);
-
-                // Fonema debajo de la palabra si el modo IPA está activo
-                if (state.showIpa && wordObj.ipa) {
-                    const ipaEl = document.createElement("span");
-                    ipaEl.className = "font-ipa text-[11px] leading-tight opacity-75 mt-0.5";
-                    ipaEl.textContent = wordObj.ipa;
-                    span.appendChild(ipaEl);
-                }
-
-                paragraphContainer.appendChild(span);
-                paragraphContainer.appendChild(document.createTextNode(" "));
-            });
-
-            ipaFullText.textContent = state.fullIpa;
-            topicBadge.textContent = state.currentTopic || "Inglés Británico";
-        }
-
-        /**
-         * Actualiza visualmente el color de una sola palabra sin re-renderizar todo
-         */
-        function updateWordVisual(idx) {
-            const el = paragraphContainer.querySelector(`[data-index="${idx}"]`);
-            if (!el) return;
-            const w = state.words[idx];
-            el.className = "word-chip";
-            if (w.status !== "pending") {
-                el.classList.add(w.status);
-            } else if (idx === state.currentWordIndex && state.isListening) {
-                el.classList.add("current");
-            }
-        }
-
-        /**
-         * Llamada a Gemini API con backoff exponencial para generar un nuevo párrafo británico único
-         */
-        async function fetchNewParagraph(attempt = 0) {
-            const excludedTopics = state.usedTopics.slice(-40).join(", ") || "ninguno todavía";
-            const excludedSnippets = state.usedParagraphs.slice(-10).join(" | ") || "ninguno todavía";
-
-            const systemPrompt = `You are a British English phonetics coach (RP / Standard Southern British English, Longman dictionary style).
-Your job is to generate ONE completely fresh, engaging paragraph of 4 to 5 sentences (around 50-68 words) in authentic British English.
-Use British spelling and vocabulary naturally (e.g., colour, favour, realise, centre, marvellous, flat, autumn, queue, theatre, neighbour, programme, etc.).
-Never repeat any previously used topic or paragraph.
-Provide exact British IPA transcription (Longman style, non-rhotic /r/, using ɒ, əʊ, ɜː, ɪə, eə, etc.).`;
-
-            const userPrompt = `Generate a brand-new British English paragraph about a completely unique, unexpected topic.
-DO NOT use any of these previously used topics: [${excludedTopics}].
-DO NOT repeat any of these previously used paragraph beginnings: [${excludedSnippets}].
-Return ONLY valid JSON following the schema.`;
-
-            const payload = {
-                contents: [{ parts: [{ text: userPrompt }] }],
-                systemInstruction: { parts: [{ text: systemPrompt }] },
-                generationConfig: {
-                    responseMimeType: "application/json",
-                    temperature: 1.0,
-                    responseSchema: {
-                        type: "OBJECT",
-                        properties: {
-                            topic: { type: "STRING", description: "Short 2-4 word topic name in English" },
-                            paragraph: { type: "STRING", description: "4 to 5 sentences in authentic British English" },
-                            fullIpa: { type: "STRING", description: "Complete British IPA transcription enclosed in slashes" },
-                            words: {
-                                type: "ARRAY",
-                                items: {
-                                    type: "OBJECT",
-                                    properties: {
-                                        text: { type: "STRING" },
-                                        ipa: { type: "STRING" }
-                                    },
-                                    required: ["text", "ipa"]
-                                }
-                            }
-                        },
-                        required: ["topic", "paragraph", "fullIpa", "words"]
-                    }
-                }
-            };
-
-            try {
-                const response = await fetch(GEMINI_URL, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(payload)
-                });
-
-                if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                const result = await response.json();
-                const rawJson = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-                if (!rawJson) throw new Error("Respuesta vacía");
-                return JSON.parse(rawJson);
-            } catch (err) {
-                if (attempt < 2) {
-                    const delay = 1000 * Math.pow(2, attempt);
-                    await new Promise(res => setTimeout(res, delay));
-                    return fetchNewParagraph(attempt + 1);
-                }
-                // Si falla la API en entorno sin clave/red, usar respaldo
-                const fb = FALLBACK_ITEMS[0];
-                return {
-                    topic: fb.topic,
-                    paragraph: fb.paragraph,
-                    fullIpa: fb.fullIpa,
-                    words: fb.words.map(([text, ipa]) => ({ text, ipa }))
-                };
-            }
-        }
-
-        /**
-         * Carga y prepara un nuevo párrafo único en la pantalla
-         */
-        async function loadNextParagraph() {
-            if (state.isGenerating) return;
-            state.isGenerating = true;
-            stopListening();
-
-            topicBadge.textContent = "Generando nuevo tema...";
-            statusDot.className = "inline-block w-2 h-2 rounded-full bg-amber-500 animate-pulse";
-            liveFeedback.classList.add("hidden");
-            micHint.textContent = "Preparando párrafo británico...";
-
-            paragraphContainer.innerHTML = `
-                <div class="space-y-3 py-2">
-                    <div class="h-5 rounded-full skeleton w-full"></div>
-                    <div class="h-5 rounded-full skeleton w-11/12"></div>
-                    <div class="h-5 rounded-full skeleton w-full"></div>
-                    <div class="h-5 rounded-full skeleton w-5/6"></div>
-                    <div class="h-5 rounded-full skeleton w-4/5"></div>
-                </div>
-            `;
-
-            const data = await fetchNewParagraph();
-            state.currentTopic = data.topic;
-            state.currentParagraph = data.paragraph;
-            state.fullIpa = data.fullIpa;
-            state.words = data.words.map(w => ({
-                text: w.text,
-                clean: cleanWord(w.text),
-                ipa: w.ipa,
-                status: "pending"
-            }));
-            state.currentWordIndex = 0;
-            state.processedFinalWordsByResult.clear();
-            state.sessionScores = [];
-            saveToHistory(data.topic, data.paragraph);
-
-            state.isGenerating = false;
-            statusDot.className = "inline-block w-2 h-2 rounded-full bg-m3-primary";
-            micHint.textContent = "Toca para leer en voz alta";
-            renderParagraph();
-        }
-
-        /**
-         * Inicializa Web Speech API configurada estrictamente en inglés británico (en-GB)
-         */
-        function initSpeechRecognition() {
-            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (!SpeechRecognition) {
-                showSnackbar("Tu navegador no soporta reconocimiento de voz. Usa Chrome en Android.");
-                return null;
-            }
-            const rec = new SpeechRecognition();
-            rec.lang = "en-GB";
-            rec.continuous = true;
-            rec.interimResults = true;
-            rec.maxAlternatives = 1;
-
-            rec.onstart = () => {
-                // Reiniciar el registro de segmentos de voz al iniciar/reiniciar la sesión
-                // sin borrar las palabras ya coloreadas en el párrafo actual.
-                state.processedFinalWordsByResult.clear();
-            };
-
-            rec.onresult = (event) => {
-                let latestInterimText = "";
-
-                for (let i = event.resultIndex; i < event.results.length; i++) {
-                    const result = event.results[i];
-                    const transcript = (result[0]?.transcript || "").trim();
-                    if (!transcript) continue;
-
-                    const tokens = transcript.split(/\s+/).map(cleanWord).filter(Boolean);
-                    if (tokens.length === 0) continue;
-
-                    if (result.isFinal) {
-                        // Procesar estrictamente solo las palabras nuevas de este resultIndex
-                        const alreadyProcessedCount = state.processedFinalWordsByResult.get(i) || 0;
-                        if (tokens.length > alreadyProcessedCount) {
-                            const newFinalWords = tokens.slice(alreadyProcessedCount);
-                            state.processedFinalWordsByResult.set(i, tokens.length);
-                            liveHeardText.textContent = `“${newFinalWords.join(" ")}”`;
-                            evaluateSpokenWords(newFinalWords);
-                        }
-                    } else {
-                        // Vista previa en vivo: NO avanzar currentWordIndex ni colorear como finalizado
-                        latestInterimText += (latestInterimText ? " " : "") + transcript;
-                    }
-                }
-
-                if (latestInterimText) {
-                    liveHeardText.textContent = `“${latestInterimText}”`;
-                    if (state.currentWordIndex < state.words.length) {
-                        updateWordVisual(state.currentWordIndex);
-                    }
-                }
-            };
-
-            rec.onerror = (event) => {
-                if (event.error === "not-allowed") {
-                    showSnackbar("Permite el acceso al micrófono para practicar.");
-                    stopListening();
-                }
-            };
-
-            rec.onend = () => {
-                if (state.isListening) {
-                    // Reiniciar suavemente en Android si sigue activo el modo lectura
-                    try { rec.start(); } catch (e) {}
-                }
-            };
-
-            return rec;
-        }
-
-        /**
-         * Evalúa en vivo cada palabra final pronunciada de forma estricta (1 a 1) y marca verde / ámbar / rojo
-         */
-        function evaluateSpokenWords(spokenWords) {
-            for (const spoken of spokenWords) {
-                if (state.currentWordIndex >= state.words.length) break;
-
-                const idx = state.currentWordIndex;
-                const target = state.words[idx];
-                const score = similarityScore(spoken, target.clean);
-
-                if (score >= 0.80) {
-                    target.status = "good"; // Verde
-                    state.sessionScores.push(1);
-                } else if (score >= 0.50) {
-                    target.status = "warn"; // Ámbar
-                    state.sessionScores.push(0.5);
-                } else {
-                    target.status = "bad";  // Rojo
-                    state.sessionScores.push(0);
-                }
-
-                updateWordVisual(idx);
-                state.currentWordIndex = idx + 1;
-
-                if (state.currentWordIndex < state.words.length) {
-                    updateWordVisual(state.currentWordIndex);
-                }
-            }
-
-            // Mostrar porcentaje en vivo
-            if (state.sessionScores.length > 0) {
-                const avg = Math.round((state.sessionScores.reduce((a, b) => a + b, 0) / state.sessionScores.length) * 100);
-                liveScoreText.textContent = `${avg}%`;
-            }
-
-            // Verificar si finalizó el párrafo
-            if (state.currentWordIndex >= state.words.length) {
-                finishCurrentParagraph();
-            }
-        }
-
-        /**
-         * Maneja la finalización de la lectura y genera automáticamente el siguiente párrafo
-         */
-        function finishCurrentParagraph() {
-            stopListening();
-            const avg = state.sessionScores.length > 0
-                ? Math.round((state.sessionScores.reduce((a, b) => a + b, 0) / state.sessionScores.length) * 100)
-                : 0;
-            showSnackbar(`¡Párrafo completado! Precisión: ${avg}%. Generando el siguiente...`, 3000);
-            micHint.textContent = "Siguiente párrafo en camino...";
-
-            clearTimeout(state.autoNextTimer);
-            state.autoNextTimer = setTimeout(() => {
-                loadNextParagraph();
-            }, 2200);
-        }
-
-        /**
-         * Inicia la escucha en vivo
-         */
-        function startListening() {
-            if (state.isGenerating || state.words.length === 0) return;
-            if (!state.recognition) {
-                state.recognition = initSpeechRecognition();
-                if (!state.recognition) return;
-            }
-            // Limpiar el mapa de segmentos de esta nueva sesión sin borrar las palabras ya coloreadas
-            state.processedFinalWordsByResult.clear();
-            try {
-                state.recognition.start();
-                state.isListening = true;
-                micBtn.classList.add("mic-active");
-                micIcon.textContent = "stop";
-                micHint.textContent = "Escuchando en vivo (en-GB)...";
-                statusDot.className = "inline-block w-2 h-2 rounded-full bg-m3-bad animate-pulse";
-                liveFeedback.classList.remove("hidden");
-                updateWordVisual(state.currentWordIndex);
-            } catch (e) {
-                showSnackbar("No se pudo iniciar el micrófono.");
-            }
-        }
-
-        /**
-         * Detiene la escucha en vivo
-         */
-        function stopListening() {
-            state.isListening = false;
-            micBtn.classList.remove("mic-active");
-            micIcon.textContent = "mic";
-            if (!state.isGenerating) {
-                micHint.textContent = "Toca para leer en voz alta";
-                statusDot.className = "inline-block w-2 h-2 rounded-full bg-m3-primary";
-            }
-            if (state.recognition) {
-                try { state.recognition.stop(); } catch (e) {}
-            }
-        }
-
-        // Evento: Botón principal de micrófono
-        micBtn.addEventListener("click", () => {
-            if (state.isListening) {
-                stopListening();
-            } else {
-                startListening();
-            }
-        });
-
-        // Evento: Botón para mostrar/ocultar transcripción fonética IPA
-        toggleIpaBtn.addEventListener("click", () => {
-            state.showIpa = !state.showIpa;
-            toggleIpaBtn.setAttribute("aria-pressed", String(state.showIpa));
-            if (state.showIpa) {
-                ipaBlock.classList.remove("hidden");
-                toggleIpaLabel.textContent = "Ocultar fonemas";
-                toggleIpaBtn.classList.remove("bg-m3-primaryContainer", "text-m3-onPrimaryContainer");
-                toggleIpaBtn.classList.add("bg-m3-primary", "text-white");
-            } else {
-                ipaBlock.classList.add("hidden");
-                toggleIpaLabel.textContent = "Ver fonemas";
-                toggleIpaBtn.classList.add("bg-m3-primaryContainer", "text-m3-onPrimaryContainer");
-                toggleIpaBtn.classList.remove("bg-m3-primary", "text-white");
-            }
-            renderParagraph();
-        });
-
-        // Arranque inicial: Minimalista, directo al primer párrafo
-        window.addEventListener("DOMContentLoaded", () => {
-            loadHistory();
-            loadNextParagraph();
-        });
-    </script>
-</body>
+    <script type="module" src="./app.js"></script>
+  </body>
 </html>
