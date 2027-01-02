@@ -345,12 +345,19 @@ function approximateBritishIpa(text) {
   return `/${tokens.join(" ")}/`;
 }
 
+function isCompleteIpa(ipa, text) {
+  if (!ipa) return false;
+  const cleanIpa = ipa.replace(/^\/|\/$/g, "").trim();
+  const ipaTokens = cleanIpa.split(/\s+/).filter(Boolean).length;
+  const textTokens = text.split(/\s+/).filter(Boolean).length;
+  return ipaTokens >= Math.max(8, Math.floor(textTokens * 0.6));
+}
+
 function renderParagraph(data) {
   state.currentTopic = data.topic;
-  state.ipaText =
-    data.ipa && !data.ipa.startsWith("Transcripción IPA no disponible")
-      ? data.ipa
-      : approximateBritishIpa(data.text);
+  state.ipaText = isCompleteIpa(data.ipa, data.text)
+    ? data.ipa
+    : approximateBritishIpa(data.text);
   state.currentWordIndex = 0;
   state.processedFinalWordsByResult.clear();
 
