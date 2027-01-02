@@ -25,6 +25,120 @@ const TOPIC_POOL = [
   "Astronomy societies in rural towns"
 ];
 
+const UK_IPA_MAP = {
+  the: "ðə",
+  a: "ə",
+  an: "ən",
+  and: "ənd",
+  of: "əv",
+  to: "tə",
+  in: "ɪn",
+  on: "ɒn",
+  for: "fɔː",
+  with: "wɪð",
+  from: "frəm",
+  at: "ət",
+  by: "baɪ",
+  as: "əz",
+  is: "ɪz",
+  are: "ɑː",
+  was: "wɒz",
+  were: "wɜː",
+  be: "bi",
+  been: "biːn",
+  have: "hæv",
+  has: "hæz",
+  had: "hæd",
+  that: "ðæt",
+  this: "ðɪs",
+  it: "ɪt",
+  its: "ɪts",
+  they: "ðeɪ",
+  their: "ðeə",
+  there: "ðeə",
+  along: "əˈlɒŋ",
+  quiet: "ˈkwaɪət",
+  outskirts: "ˈaʊtskɜːts",
+  morning: "ˈmɔːnɪŋ",
+  mist: "mɪst",
+  lingered: "ˈlɪŋɡəd",
+  over: "ˈəʊvə",
+  damp: "dæmp",
+  hedges: "ˈhedʒɪz",
+  while: "waɪl",
+  cyclists: "ˈsaɪklɪsts",
+  hurried: "ˈhʌrid",
+  past: "pɑːst",
+  brick: "brɪk",
+  cottages: "ˈkɒtɪdʒɪz",
+  baker: "ˈbeɪkə",
+  unlocked: "ʌnˈlɒkt",
+  corner: "ˈkɔːnə",
+  shop: "ʃɒp",
+  filling: "ˈfɪlɪŋ",
+  lane: "leɪn",
+  warm: "wɔːm",
+  crust: "krʌst",
+  aromas: "əˈrəʊməz",
+  before: "bɪˈfɔː",
+  first: "fɜːst",
+  commuter: "kəˈmjuːtə",
+  buses: "ˈbʌsɪz",
+  arrived: "əˈraɪvd",
+  visitors: "ˈvɪzɪtəz",
+  exploring: "ɪkˈsplɔːrɪŋ",
+  often: "ˈɒfən",
+  pause: "pɔːz",
+  beside: "bɪˈsaɪd",
+  weathered: "ˈweðəd",
+  stone: "stəʊn",
+  benches: "ˈbentʃɪz",
+  compare: "kəmˈpeə",
+  old: "əʊld",
+  maps: "mæps",
+  changing: "ˈtʃeɪndʒɪŋ",
+  skyline: "ˈskaɪlaɪn",
+  seagulls: "ˈsiːɡʌlz",
+  wheel: "wiːl",
+  overhead: "ˌəʊvəˈhed",
+  sharp: "ʃɑːp",
+  arcs: "ɑːks",
+  distant: "ˈdɪstənt",
+  bells: "belz",
+  carry: "ˈkæri",
+  clearly: "ˈklɪəli",
+  across: "əˈkrɒs",
+  cool: "kuːl",
+  breezy: "ˈbriːzi",
+  square: "skweə",
+  inside: "ˌɪnˈsaɪd",
+  local: "ˈləʊkəl",
+  archive: "ˈɑːkaɪv",
+  dedicated: "ˈdedɪkeɪtɪd",
+  neatly: "ˈniːtli",
+  catalogued: "ˈkætəlɒɡd",
+  notebooks: "ˈnəʊtbʊks",
+  preserve: "prɪˈzɜːv",
+  decades: "ˈdekeɪdz",
+  modest: "ˈmɒdɪst",
+  field: "fiːld",
+  observations: "ˌɒbzəˈveɪʃənz",
+  sunlight: "ˈsʌnlaɪt",
+  slants: "slɑːnts",
+  through: "θruː",
+  tall: "tɔːl",
+  sash: "sæʃ",
+  windows: "ˈwɪndəʊz",
+  onto: "ˈɒntu",
+  brass: "brɑːs",
+  instruments: "ˈɪnstrəmənts",
+  turning: "ˈtɜːnɪŋ",
+  routine: "ruːˈtiːn",
+  tuesday: "ˈtjuːzdeɪ",
+  into: "ˈɪntu",
+  study: "ˈstʌdi"
+};
+
 const state = {
   words: [],
   ipaText: "",
@@ -141,7 +255,6 @@ async function fetchFromApis(topic, avoidTopics, seed) {
     if (data?.text) return data;
   }
 
-  // Intento 1: Pollinations GET con timeout
   const getUrl = `https://text.pollinations.ai/${encodeURIComponent(prompt)}?seed=${seed}`;
   const resGet = await fetchWithTimeout(getUrl, {}, REQUEST_TIMEOUT_MS);
   const rawGet = await resGet.text();
@@ -158,7 +271,7 @@ function buildLocalFallback(topic) {
   return {
     topic,
     text,
-    ipa: "Transcripción IPA no disponible en modo sin conexión (activá /api/paragraph con Gemini para IPA exacto)."
+    ipa: ""
   };
 }
 
@@ -179,7 +292,7 @@ async function loadNewParagraph(retryCount = 0) {
   }
 
   try {
-    let data = await fetchFromApis(topic, avoidTopics, seed);
+    const data = await fetchFromApis(topic, avoidTopics, seed);
 
     if (history.hashes.includes(hashText(data.text)) && retryCount < 2) {
       state.isLoadingParagraph = false;
@@ -204,9 +317,40 @@ function normalizeWord(word) {
   return (word || "").toLowerCase().replace(/[^a-z']/g, "").trim();
 }
 
+function approximateBritishIpa(text) {
+  const tokens = text
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((raw) => {
+      const clean = normalizeWord(raw);
+      if (!clean) return raw;
+      if (UK_IPA_MAP[clean]) return UK_IPA_MAP[clean];
+
+      return clean
+        .replace(/tion$/g, "ʃən")
+        .replace(/sion$/g, "ʒən")
+        .replace(/ous$/g, "əs")
+        .replace(/ing$/g, "ɪŋ")
+        .replace(/ed$/g, "d")
+        .replace(/ph/g, "f")
+        .replace(/ch/g, "tʃ")
+        .replace(/sh/g, "ʃ")
+        .replace(/th/g, "θ")
+        .replace(/ck/g, "k")
+        .replace(/ar/g, "ɑː")
+        .replace(/or/g, "ɔː")
+        .replace(/er$/g, "ə");
+    });
+
+  return `/${tokens.join(" ")}/`;
+}
+
 function renderParagraph(data) {
   state.currentTopic = data.topic;
-  state.ipaText = data.ipa || "Transcripción IPA no disponible para este párrafo.";
+  state.ipaText =
+    data.ipa && !data.ipa.startsWith("Transcripción IPA no disponible")
+      ? data.ipa
+      : approximateBritishIpa(data.text);
   state.currentWordIndex = 0;
   state.processedFinalWordsByResult.clear();
 
