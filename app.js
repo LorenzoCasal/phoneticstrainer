@@ -1,5 +1,29 @@
-const STORAGE_KEY = "rp_seen_history_v2";
-const CUSTOM_API_URL = "";
+const STORAGE_KEY = "rp_seen_history_v3";
+const CUSTOM_API_URL = ""; // Opcional: '/api/paragraph' en Vercel
+const REQUEST_TIMEOUT_MS = 9000;
+
+const TOPIC_POOL = [
+  "London Underground etiquette",
+  "Harbour ferries in Portsmouth",
+  "Botanical glasshouses at Kew",
+  "Canal narrowboats in Birmingham",
+  "Hill walking in Snowdonia",
+  "Sunday markets in Bristol",
+  "Lighthouse keepers' history",
+  "Rainwater harvesting rooftops",
+  "Public libraries in Edinburgh",
+  "Sourdough bakeries in Leeds",
+  "Coastal tide pools in Devon",
+  "Vintage tramways in Blackpool",
+  "Orchard pruning in Kent",
+  "Acoustic guitars in Liverpool",
+  "Night trains across Europe",
+  "Ceramic studios in Stoke",
+  "Wind turbines in the North Sea",
+  "Chess clubs in coffee shops",
+  "Stone walls in Yorkshire",
+  "Astronomy societies in rural towns"
+];
 
 const state = {
   words: [],
@@ -55,69 +79,109 @@ function markAsSeen(topic, text) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
 }
 
-function parseJsonResponse(raw) {
+function pickFreshTopic(seenTopics) {
+  const unused = TOPIC_POOL.filter((t) => !seenTopics.includes(t));
+  if (unused.length > 0) {
+    return unused[Math.floor(Math.random() * unused.length)];
+  }
+  const base = TOPIC_POOL[Math.floor(Math.random() * TOPIC_POOL.length)];
+  return `${base} #${Math.floor(Math.random() * 900 + 100)}`;
+}
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = REQUEST_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { ...options, signal: controller.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function parseJsonResponse(raw, fallbackTopic) {
   const cleaned = raw.replace(/```json|```/gi, "").trim();
   const start = cleaned.indexOf("{");
   const end = cleaned.lastIndexOf("}");
-  if (start === -1 || end === -1) {
-    throw new Error("La respuesta no contiene JSON válido");
+
+  if (start !== -1 && end !== -1) {
+    const parsed = JSON.parse(cleaned.slice(start, end + 1));
+    if (parsed.text) {
+      return {
+        topic: (parsed.topic || fallbackTopic).trim(),
+        text: parsed.text.trim(),
+        ipa: (parsed.ipa || "").trim()
+      };
+    }
   }
-  const parsed = JSON.parse(cleaned.slice(start, end + 1));
-  if (!parsed.text) throw new Error("Falta el texto del párrafo");
-  return {
-    topic: parsed.topic || "General topic",
-    text: parsed.text.trim(),
-    ipa: parsed.ipa || ""
-  };
+
+  const plain = cleaned.replace(/^["']|["']$/g, "").trim();
+  if (plain.split(/\s+/).length >= 25) {
+    return { topic: fallbackTopic, text: plain, ipa: "" };
+  }
+
+  throw new Error("Respuesta inválida");
 }
 
-async function fetchInfiniteParagraph() {
-  const history = loadSeenHistory();
-  const avoidTopics = history.topics.slice(-80).join(", ") || "none";
-  const randomSeed = Math.floor(Math.random() * 1_000_000_000);
-
+async function fetchFromApis(topic, avoidTopics, seed) {
   const prompt = [
-    "Generate ONE original paragraph of 4-5 lines (about 55-75 words) in natural British English (UK spelling).",
-    `Choose a fresh, concrete, everyday or interesting topic. Do NOT repeat any of these topics: ${avoidTopics}.`,
-    `Random seed: ${randomSeed}.`,
-    "Return ONLY valid JSON with this exact shape (no markdown, no extra text):",
-    '{"topic":"Short 2-4 word topic","text":"The British English paragraph here.","ipa":"Full British English IPA transcription (Longman style, wrapped in /.../)" }'
-  ].join("\n");
+    `Write ONE original 4-5 line paragraph (55-75 words) in British English (UK spelling) about: ${topic}.`,
+    `Avoid these topics: ${avoidTopics}.`,
+    'Return ONLY JSON: {"topic":"...","text":"...","ipa":"/.../"}'
+  ].join(" ");
 
   if (CUSTOM_API_URL) {
-    const res = await fetch(CUSTOM_API_URL, {
+    const res = await fetchWithTimeout(CUSTOM_API_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt, avoidTopics })
+      body: JSON.stringify({ topic, prompt, avoidTopics, seed })
     });
-    if (!res.ok) throw new Error("Custom API error");
-    return await res.json();
+    const data = await res.json();
+    if (data?.text) return data;
   }
 
-  const url = `https://text.pollinations.ai/${encodeURIComponent(prompt)}?seed=${randomSeed}&json=true`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error("API de generación no disponible");
+  // Intento 1: Pollinations GET con timeout
+  const getUrl = `https://text.pollinations.ai/${encodeURIComponent(prompt)}?seed=${seed}`;
+  const resGet = await fetchWithTimeout(getUrl, {}, REQUEST_TIMEOUT_MS);
+  const rawGet = await resGet.text();
+  return parseJsonResponse(rawGet, topic);
+}
 
-  const rawText = await res.text();
-  return parseJsonResponse(rawText);
+function buildLocalFallback(topic) {
+  const templates = [
+    `Along the quiet outskirts of ${topic.toLowerCase()}, morning mist lingered over damp hedges while cyclists hurried past brick cottages. A baker unlocked the corner shop, filling the lane with warm crust aromas before the first commuter buses arrived.`,
+    `Visitors exploring ${topic.toLowerCase()} often pause beside weathered stone benches to compare old maps with the changing skyline. Seagulls wheel overhead in sharp arcs, and distant bells carry clearly across the cool, breezy square.`,
+    `Inside the local archive dedicated to ${topic.toLowerCase()}, neatly catalogued notebooks preserve decades of modest field observations. Sunlight slants through tall sash windows onto brass instruments, turning a routine Tuesday morning into a quiet study.`
+  ];
+  const text = templates[Math.floor(Math.random() * templates.length)];
+  return {
+    topic,
+    text,
+    ipa: "Transcripción IPA no disponible en modo sin conexión (activá /api/paragraph con Gemini para IPA exacto)."
+  };
 }
 
 async function loadNewParagraph(retryCount = 0) {
   if (state.isLoadingParagraph && retryCount === 0) return;
   state.isLoadingParagraph = true;
   stopListening();
-  setStatus("Generando nuevo párrafo...");
 
+  const history = loadSeenHistory();
+  const topic = pickFreshTopic(history.topics);
+  const avoidTopics = history.topics.slice(-50).join(", ") || "none";
+  const seed = Math.floor(Math.random() * 1_000_000_000);
+
+  setStatus("Generando nuevo párrafo...");
   if (el.paragraphContainer) {
     el.paragraphContainer.innerHTML =
       '<span style="opacity:.6">Cargando nuevo párrafo en inglés británico...</span>';
   }
 
   try {
-    const data = await fetchInfiniteParagraph();
-    const history = loadSeenHistory();
+    let data = await fetchFromApis(topic, avoidTopics, seed);
 
-    if (history.hashes.includes(hashText(data.text)) && retryCount < 3) {
+    if (history.hashes.includes(hashText(data.text)) && retryCount < 2) {
       state.isLoadingParagraph = false;
       return loadNewParagraph(retryCount + 1);
     }
@@ -126,12 +190,11 @@ async function loadNewParagraph(retryCount = 0) {
     renderParagraph(data);
     setStatus("Listo para leer");
   } catch (err) {
-    console.error(err);
-    if (retryCount < 2) {
-      state.isLoadingParagraph = false;
-      return loadNewParagraph(retryCount + 1);
-    }
-    setStatus('Error al conectar con la API. Tocá "Siguiente" para reintentar.');
+    console.warn("Fallback activado por timeout/error de API:", err);
+    const fallback = buildLocalFallback(topic);
+    markAsSeen(fallback.topic, fallback.text);
+    renderParagraph(fallback);
+    setStatus("API lenta o sin respuesta: párrafo generado localmente.");
   } finally {
     state.isLoadingParagraph = false;
   }
@@ -344,6 +407,8 @@ el.ipaBtn?.addEventListener("click", () => {
 
 el.nextBtn?.addEventListener("click", () => loadNewParagraph());
 
-document.addEventListener("DOMContentLoaded", () => {
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", () => loadNewParagraph());
+} else {
   loadNewParagraph();
-});
+}
